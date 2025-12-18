@@ -43,6 +43,7 @@ class CodeAnalyzer(ast.NodeVisitor):
     def visit_ImportFrom(self, node):
         """Track 'from module import name' statements."""
         module = node.module or ''
+        level = node.level  # Number of dots for relative imports
         for alias in node.names:
             name = alias.asname if alias.asname else alias.name
             self.imports.append({
@@ -51,7 +52,8 @@ class CodeAnalyzer(ast.NodeVisitor):
                 'name': name,
                 'alias': alias.asname,
                 'imported': alias.name,
-                'lineno': node.lineno
+                'lineno': node.lineno,
+                'level': level  # Track relative import level
             })
         self.generic_visit(node)
     
@@ -369,7 +371,7 @@ class VibeKill:
                 self.all_variables.append(var)
         
         # Count usage across all files
-        for analyzer in self.analyzers.values():
+        for filepath, analyzer in self.analyzers.items():
             for name in analyzer.names_used:
                 self.usage_counts[name] += 1
             # Track usage by scope
@@ -379,12 +381,48 @@ class VibeKill:
             # Track which modules are imported
             for imp in analyzer.imports:
                 module_name = imp['module']
-                self.imported_modules.add(module_name)
-                # Also track dotted module paths
-                if '.' in module_name:
-                    parts = module_name.split('.')
-                    for i in range(len(parts)):
-                        self.imported_modules.add('.'.join(parts[:i+1]))
+                level = imp.get('level', 0)  # Relative import level (0 = absolute)
+                
+                # Handle relative imports
+                if level > 0:
+                    # Get the package directory where this import statement lives
+                    # filepath is a relative path string, so resolve it from root
+                    import_path = self.root_dir / filepath
+                    import_dir = import_path.parent
+                    
+                    # Convert relative import to absolute module name
+                    try:
+                        # Get package path relative to root
+                        package_rel_path = import_dir.relative_to(self.root_dir)
+                        package_parts = list(package_rel_path.parts) if package_rel_path.parts else []
+                        
+                        # Go up 'level-1' directories for relative imports
+                        # level=1 means current package, level=2 means parent, etc.
+                        if level > 1:
+                            package_parts = package_parts[:-(level-1)]
+                        
+                        # Build the absolute module name
+                        if module_name:
+                            absolute_module = '.'.join(package_parts + [module_name])
+                        else:
+                            absolute_module = '.'.join(package_parts)
+                        
+                        self.imported_modules.add(absolute_module)
+                        # Also track dotted module paths
+                        if '.' in absolute_module:
+                            parts = absolute_module.split('.')
+                            for i in range(len(parts)):
+                                self.imported_modules.add('.'.join(parts[:i+1]))
+                    except ValueError:
+                        pass  # Skip if path is outside root
+                else:
+                    # Absolute import
+                    self.imported_modules.add(module_name)
+                    # Also track dotted module paths
+                    if '.' in module_name:
+                        parts = module_name.split('.')
+                        for i in range(len(parts)):
+                            self.imported_modules.add('.'.join(parts[:i+1]))
     
     def _is_framework_callback(self, func) -> bool:
         """Check if a function is a framework callback that's called indirectly."""

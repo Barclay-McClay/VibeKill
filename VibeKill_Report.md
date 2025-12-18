@@ -1,11 +1,11 @@
 # VibeKill Analysis Report
 
 **Project:** `VibeKill`  
-**Files Analyzed:** 4  
-**Total Imports:** 12  
-**Total Functions:** 35  
-**Total Classes:** 7  
-**Total Variables:** 11  
+**Files Analyzed:** 6  
+**Total Imports:** 14  
+**Total Functions:** 36  
+**Total Classes:** 8  
+**Total Variables:** 12  
 
 ## 📊 Summary
 
@@ -58,8 +58,8 @@ These module-level variables are assigned but never used:
 
 Top 10 most-used names in your codebase:
 
-- `self`: 469 references
-- `node`: 151 references
+- `self`: 483 references
+- `node`: 154 references
 - `report`: 124 references
 - `ast`: 83 references
 - `append`: 76 references
@@ -67,7 +67,7 @@ Top 10 most-used names in your codebase:
 - `report.append`: 41 references
 - `analyzer`: 32 references
 - `alias`: 30 references
-- `annotation`: 26 references
+- `filepath`: 26 references
 
 
 #### Acting on the Report

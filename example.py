@@ -91,3 +91,8 @@ def live_helper_function():
 yet_another_used_variable = live_helper_function()
 yet_another_used_variable.used_method()
 im_dead = totally_dead()
+
+# Here's a module import from another file in the project
+from proper_module import ostensibly_useful_class
+useful_instance = ostensibly_useful_class()
+useful_instance.do_nothing()
